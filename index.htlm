@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>習慣トラッカー</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    h1 {
+      color: white;
+      font-size: 1.8rem;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    .clear-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.4);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.3s;
+    }
+    .clear-btn:hover {
+      background: rgba(255,255,255,0.3);
+    }
+    .progress-bar {
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      height: 20px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b9d, #ff85ad);
+      border-radius: 10px;
+      transition: width 0.5s ease;
+    }
+    .progress-text {
+      color: white;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+    .habits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 15px;
+    }
+    .habit-btn {
+      padding: 20px 15px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      text-align: center;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* オフ状態：白 */
+    .habit-btn.off {
+      background: white;
+      color: #555;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+    .habit-btn.off:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    /* オン状態：ピンクに光る */
+    .habit-btn.on {
+      background: linear-gradient(135deg, #ff6b9d 0%, #ff85ad 50%, #ffa0be 100%);
+      color: white;
+      transform: scale(1.05);
+      box-shadow: 
+        0 0 20px rgba(255, 107, 157, 0.6),
+        0 0 40px rgba(255, 107, 157, 0.4),
+        0 0 60px rgba(255, 107, 157, 0.2);
+      animation: pinkGlow 2s ease-in-out infinite alternate;
+    }
+    .habit-btn.on:hover {
+      transform: scale(1.1);
+    }
+    .habit-btn.on::before {
+      content: '✓ ';
+    }
+    @keyframes pinkGlow {
+      from {
+        box-shadow: 
+          0 0 20px rgba(255, 107, 157, 0.6),
+          0 0 40px rgba(255, 107, 157, 0.4),
+          0 0 60px rgba(255, 107, 157, 0.2);
+      }
+      to {
+        box-shadow: 
+          0 0 25px rgba(255, 133, 173, 0.8),
+          0 0 50px rgba(255, 133, 173, 0.5),
+          0 0 75px rgba(255, 133, 173, 0.3);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌟 習慣トラッカー</h1>
+      <button class="clear-btn" onclick="clearAll()">全てクリア</button>
+    </header>
+    <p class="progress-text"><span id="count">0</span> / <span id="total">19</span> 完了</p>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="habits-grid" id="habitsGrid"></div>
+  </div>
+
+  <script>
+    const habits = [
+      'ストレッチ', '瞑想タイム', 'タイムブロッキング', '本を読む',
+      'プロテイン飲む', 'サプリ', '朝ごはん', '朝ハミガキ',
+      '筋トレ', '有酸素運動', '誕生日LINE', '実績確認',
+      '昼ごはん', '夜ご飯', '風呂入る', '夜ハミガキ',
+      'むー散歩', 'ベッドで寝る', '7時間睡眠'
+    ];
+
+    const STORAGE_KEY = 'habitTrackerState';
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : habits.map(() => false);
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function updateProgress(state) {
+      const completed = state.filter(s => s).length;
+      document.getElementById('count').textContent = completed;
+      document.getElementById('total').textContent = habits.length;
+      const percent = (completed / habits.length) * 100;
+      document.getElementById('progressFill').style.width = percent + '%';
+    }
+
+    function render() {
+      const state = loadState();
+      const grid = document.getElementById('habitsGrid');
+      grid.innerHTML = '';
+      
+      habits.forEach((habit, index) => {
+        const btn = document.createElement('button');
+        btn.className = `habit-btn ${state[index] ? 'on' : 'off'}`;
+        btn.textContent = habit;
+        btn.onclick = () => toggleHabit(index);
+        grid.appendChild(btn);
+      });
+      
+      updateProgress(state);
+    }
+
+    function toggleHabit(index) {
+      const state = loadState();
+      state[index] = !state[index];
+      saveState(state);
+      render();
+    }
+
+    function clearAll() {
+      if (confirm('全ての習慣をクリアしますか？')) {
+        localStorage.removeItem(STORAGE_KEY);
+        render();
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
